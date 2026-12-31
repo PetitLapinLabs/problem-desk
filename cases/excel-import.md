@@ -2,6 +2,8 @@
 
 # Excel changed an order code
 
+**[Check your IDs before and after import](https://petitlapinlabs.github.io/problem-desk/checks/ids/)** · No sign-in or upload. Use anonymized examples only.
+
 **Microsoft-documented behavior.** Not independently run in Excel. Conversion depends on the version, locale and import settings.
 
 1. Download the [synthetic CSV](../fixtures/order-codes.csv). Keep one unchanged copy in a text editor.

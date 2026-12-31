@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Did my IDs survive? · Petit Lapin Labs</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fafaf7;color:#192b25;font:16px/1.5 system-ui,sans-serif}
+main{max-width:850px;margin:auto;padding:28px 18px}
+header{font-size:13px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:#18543e}
+h1{font:normal clamp(34px,6vw,52px)/1.1 Georgia,serif;letter-spacing:-.035em;margin:18px 0 10px}
+h2{font-size:18px;margin:0 0 6px}
+p{margin:6px 0 12px}
+small,.note,footer{font-size:14px;color:#52645c}
+code,textarea,pre{font:15px/1.45 ui-monospace,Consolas,monospace}
+code{background:#eeeae0;padding:2px 5px;border-radius:4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0 10px}
+label{font-weight:650;font-size:14px}
+textarea{display:block;width:100%;height:118px;resize:vertical;border:1px solid #aab9b1;border-radius:8px;background:white;color:inherit;padding:10px;margin-top:5px;white-space:pre}
+input{accent-color:#18543e;width:17px;height:17px;vertical-align:middle}
+.actions,footer{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button{font:inherit;font-weight:650;padding:9px 16px;border:1px solid #aab9b1;background:white;color:#18543e;border-radius:7px;cursor:pointer}
+#check{background:#18543e;color:white;border-color:#18543e}
+button:hover{filter:brightness(.94)}
+:focus-visible{outline:3px solid #b57a18;outline-offset:3px}
+section{margin-top:16px;padding:15px 17px;border:1px solid #d6dfd9;border-radius:10px;background:white}
+#risk{border-left:4px solid #b37a22;background:#fffbf1}
+#observed{border-left:4px solid #18543e}
+#error{color:#923918;font-weight:650}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;max-height:230px;overflow:auto}
+a{color:#18543e;text-underline-offset:3px}
+footer{margin:20px 0;gap:12px}
+[hidden]{display:none}
+@media(max-width:560px){.grid{grid-template-columns:1fr;gap:8px}textarea{height:85px}main{padding:18px 14px}button{padding:9px 12px}}
+</style>
+</head>
+<body>
+<main>
+<header>Petit Lapin Labs · Problem Desk</header>
+<h1>Did my IDs survive?</h1>
+<p>Check a column before and after a spreadsheet round trip. <strong><code>00123</code> and <code>123</code> are different IDs.</strong></p>
+<p class="note">Use synthetic or locally anonymized data only. Checks run here in your browser. This page sends no data and saves nothing to storage.</p>
+<p class="note">One ID per line, no header or tabs. Spaces, blank rows and repeats count. One final line break is ignored. Up to 10,000 rows, 200,000 characters per column and 500 per row.</p>
+<div class="grid">
+<label>Before · original IDs
+<textarea id="before" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="00123&#10;00456&#10;A17"></textarea></label>
+<label>After · optional
+<textarea id="after" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="123&#10;00456&#10;A17"></textarea></label>
+</div>
+<div class="actions">
+<button id="check">Check IDs</button>
+<button id="demo">Try example</button>
+<button id="clear">Clear</button>
+<label><input type="checkbox" id="compare"> Compare After, even if empty</label>
+</div>
+<p class="note">Entering After turns comparison on. Order does not matter.</p>
+<div aria-live="polite" aria-atomic="true">
+<p id="error" role="alert"></p>
+<section id="observed" hidden>
+<h2>Observed differences</h2>
+<p id="summary"></p>
+<pre id="changes" tabindex="0"></pre>
+<small id="key"></small>
+</section>
+<section id="risk" hidden>
+<h2>Possible risks in Before</h2>
+<p id="warnings"></p>
+<small>These patterns are clues only. They cannot establish what a spreadsheet changed or why.</small>
+</section>
+</div>
+<section>
+<h2>Keep IDs as text</h2>
+<pre id="fix">1. Start from a trusted original.
+2. In Excel, set the ID column to Text before pasting, or choose Text during import.
+3. In Google Sheets, choose Format → Number → Plain text before pasting. Keep ID types consistent before using QUERY.
+4. Compare the result with the original again.</pre>
+<p class="note">Formatting cannot restore lost digits. Excel can remove leading zeros, change digits beyond 15 significant digits or convert some codes to dates or scientific notation. Sheets QUERY treats minority data types in a column as null.</p>
+<small>Select the instructions above to copy them.</small>
+</section>
+<footer>
+<a href="https://support.microsoft.com/en-us/excel/keeping-leading-zeros-and-large-numbers">Excel guidance</a>
+<a href="https://support.google.com/docs/answer/3093343?hl=en">Google Sheets QUERY</a>
+<a href="https://github.com/PetitLapinLabs/problem-desk">More from Problem Desk</a>
+</footer>
+</main>
+<script id="logic">
+function checkIDs(before, after = '', compare = false) {
+  function read(s, name) {
+    if (s.length > 200000) throw Error(name + ' exceeds 200,000 characters.');
+    if (s.includes('\t')) throw Error(name + ' contains tabs. Paste just one column.');
+    if (!s.length) return [];
+    const rows = s.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n');
+    if (rows.length > 10000) throw Error(name + ' exceeds 10,000 rows.');
+    const i = rows.findIndex(x => x.length > 500);
+    if (i >= 0) throw Error(name + ' row ' + (i + 1) + ' exceeds 500 characters.');
+    return rows;
+  }
+  const a = read(before, 'Before');
+  if (!a.length) throw Error('Paste your original IDs into Before.');
+  const b = compare ? read(after, 'After') : [];
+  const risks = {zeros:0, long:0, scientific:0, date:0, blank:0, mixed:false};
+  let numbers = 0, texts = 0;
+  for (const x of a) {
+    if (/^\s*$/.test(x)) { risks.blank++; continue; }
+    if (/^0\d+$/.test(x)) risks.zeros++;
+    if (/\d{16}/.test(x)) risks.long++;
+    const sci = /^[+-]?(?:\d+\.?\d*|\.\d+)[eE][+-]?\d+$/.test(x);
+    if (sci) risks.scientific++;
+    if (/^\d{1,4}[-/]\d{1,2}(?:[-/]\d{1,4})?$/.test(x) ||
+        /^(?:\d{1,2}[- ]?[a-z]{3}|[a-z]{3}[- ]?\d{1,2})$/i.test(x)) risks.date++;
+    if (sci || /^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(x)) numbers++;
+    else texts++;
+  }
+  risks.mixed = numbers > 0 && texts > 0;
+  const result = {before:a.length, after:compare ? b.length : null, risks,
+    missing:0, added:0, changed:0, differences:[]};
+  if (!compare) return result;
+  const map = new Map();
+  function count(rows, side) {
+    rows.forEach((id, i) => {
+      if (!map.has(id)) map.set(id, {id, before:0, after:0});
+      const v = map.get(id);
+      if (!v[side]++) v[side + 'Row'] = i + 1;
+    });
+  }
+  count(a, 'before');
+  count(b, 'after');
+  for (const v of map.values()) {
+    const d = v.before - v.after;
+    if (!d) continue;
+    result.missing += Math.max(d, 0);
+    result.added += Math.max(-d, 0);
+    result.changed++;
+    if (result.differences.length < 30) result.differences.push(v);
+  }
+  return result;
+}
+</script>
+<script>
+const $ = id => document.getElementById(id);
+function reset() {
+  $('observed').hidden = $('risk').hidden = true;
+  for (const id of ['error','summary','changes','key','warnings']) $(id).textContent = '';
+}
+function run() {
+  reset();
+  try {
+    const r = checkIDs($('before').value, $('after').value, $('compare').checked);
+    $('observed').hidden = $('risk').hidden = false;
+    $('summary').textContent = r.after === null
+      ? `Original rows: ${r.before}. No comparison made.`
+      : `${r.before} before · ${r.after} after. ` + (r.changed
+        ? `Missing: ${r.missing} · Added: ${r.added} · IDs with changed counts: ${r.changed}.`
+        : 'All IDs and counts match.');
+    $('changes').textContent = r.differences.map(v => {
+      const label = !v.after ? 'Missing' : !v.before ? 'Added' : 'Count changed';
+      return `${label} ${JSON.stringify(v.id)}\nBefore ${v.before} (first row ${v.beforeRow || '—'}) · After ${v.after} (first row ${v.afterRow || '—'})`;
+    }).join('\n\n');
+    if (r.changed) $('key').textContent = (r.changed > 30 ? 'Showing first 30 differences. ' : '') +
+      'Quotes mark ID boundaries. — means absent. Missing and added IDs cannot be paired reliably.';
+    const k = r.risks;
+    $('warnings').textContent = [
+      k.zeros && `${k.zeros} with leading zeros`,
+      k.long && `${k.long} with 16+ consecutive digits`,
+      k.scientific && `${k.scientific} exponent-like`,
+      k.date && `${k.date} date-like`,
+      k.blank && `${k.blank} blank or spaces-only`,
+      k.mixed && 'Mixed number-like and text-like entries'
+    ].filter(Boolean).join(' · ') || 'No listed patterns found.';
+  } catch (e) { $('error').textContent = e.message; }
+}
+$('before').oninput = $('compare').onchange = reset;
+$('after').oninput = () => { $('compare').checked = true; reset(); };
+$('check').onclick = run;
+$('demo').onclick = () => {
+  $('before').value = '00123\nA17\nA17\n00456\n1234567890123456';
+  $('after').value = '00456\n123\nA17\n1234567890123456';
+  $('compare').checked = true;
+  run();
+};
+$('clear').onclick = () => {
+  $('before').value = $('after').value = '';
+  $('compare').checked = false;
+  reset();
+  $('before').focus();
+};
+</script>
+</body>
+</html>

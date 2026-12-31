@@ -2,6 +2,8 @@
 
 # Google Sheets QUERY dropped an order
 
+**[Check your IDs before and after import](https://petitlapinlabs.github.io/problem-desk/checks/ids/)** · No sign-in or upload. Use anonymized examples only.
+
 **Google-documented behavior.** The following is a check to run in Sheets, not a measured result from the app.
 
 ## Reproduce in a blank sheet

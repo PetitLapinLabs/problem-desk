@@ -6,6 +6,8 @@ A field guide from [Kenneth Shank · Petit Lapin Labs](https://github.com/PetitL
 
 [Report a reproducible problem](https://github.com/PetitLapinLabs/problem-desk/issues/new?template=problem.md) · [What counts as evidence](#evidence-standard)
 
+**[Did my IDs survive? →](https://petitlapinlabs.github.io/problem-desk/checks/ids/)** Paste a column before and after importing. Check missing IDs, duplicates and lost zeros right in your browser. [Two test cases](checks/ids/README.md)
+
 ## What went wrong?
 
 | Symptom | Start here | Evidence |

@@ -2,6 +2,8 @@
 
 # Two IDs become one in JavaScript
 
+**[Check your IDs before and after import](https://petitlapinlabs.github.io/problem-desk/checks/ids/)** · No sign-in or upload. Use anonymized examples only.
+
 **Reproduced on Node 24.24.0.** You have two different values in the source but one unique key after a JSON import. This is not a random collision.
 
 ## Reproduce
