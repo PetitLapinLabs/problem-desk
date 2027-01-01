@@ -1,0 +1,13 @@
+nvidia baseline: 5 tests, broken: test_cancel_owner, test_cancel_owner_without_followers, test_cancel_waiter
+  test_cancel_owner: TimeoutError
+  test_cancel_owner_without_followers: TimeoutError
+  test_cancel_waiter: CancelledError
+nvidia patched: 5 tests, broken: none
+palantir baseline: 7 tests, broken: test_async_parity, test_empty_terminal_page, test_initial_token, test_multiple_pages, test_retry_after_fetch_error, test_single_page
+  test_multiple_pages: StopIteration: End of iteration reached
+  test_async_parity: AssertionError
+  test_empty_terminal_page: AssertionError
+  test_initial_token: AssertionError
+  test_retry_after_fetch_error: AssertionError
+  test_single_page: AssertionError
+palantir patched: 7 tests, broken: none

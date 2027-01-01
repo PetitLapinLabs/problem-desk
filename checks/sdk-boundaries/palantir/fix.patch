@@ -1,0 +1,56 @@
+diff --git a/foundry_sdk/_core/page_iterator.py b/foundry_sdk/_core/page_iterator.py
+index f682a6f..7b1151c 100644
+--- a/foundry_sdk/_core/page_iterator.py
++++ b/foundry_sdk/_core/page_iterator.py
+@@ -45,7 +45,7 @@ class PageIterator(Generic[T]):
+         self._page_size: int | None = page_size
+         self._paged_func: PageFunction[T] = paged_func
+         self._next_page_token: str | None = page_token
+-        self._has_next = True
++        self._exhausted = False
+         self._data: list[T] = []
+         self._get_data()
+ 
+@@ -61,21 +61,20 @@ class PageIterator(Generic[T]):
+         return self
+ 
+     def __next__(self):
+-        if not self._has_next:
++        if self._exhausted:
+             raise StopIteration("End of iteration reached")
+ 
+         data = self._data
+-        self._get_data()
++        if self._next_page_token is None:
++            self._exhausted = True
++        else:
++            self._get_data()
+         return data
+ 
+     def _get_data(self):
+-        if self._has_next:
+-            self._next_page_token, self._data = self._paged_func(
+-                page_size=self._page_size, next_page_token=self._next_page_token
+-            )
+-            self._has_next = self._next_page_token is not None
+-        else:
+-            self._data = []
++        self._next_page_token, self._data = self._paged_func(
++            page_size=self._page_size, next_page_token=self._next_page_token
++        )
+ 
+ 
+ class AsyncPageIterator(Generic[T]):
+diff --git a/foundry_sdk/_core/resource_iterator.py b/foundry_sdk/_core/resource_iterator.py
+index 213df44..aede1f9 100644
+--- a/foundry_sdk/_core/resource_iterator.py
++++ b/foundry_sdk/_core/resource_iterator.py
+@@ -49,6 +49,8 @@ class ResourceIterator(Generic[T]):
+ 
+     def __next__(self):
+         while self._index >= len(self._page_iterator.data):
++            if self.next_page_token is None:
++                raise StopIteration("End of iteration reached")
+             self._get_data()
+ 
+         obj = self._page_iterator.data[self._index]

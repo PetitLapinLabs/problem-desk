@@ -8,6 +8,8 @@ A field guide from [Kenneth Shank · Petit Lapin Labs](https://github.com/PetitL
 
 **[Did my IDs survive? →](https://petitlapinlabs.github.io/problem-desk/checks/ids/)** Paste a column before and after importing. Check missing IDs, duplicates and lost zeros right in your browser. [Two test cases](checks/ids/README.md)
 
+**[Run two SDK regressions](checks/sdk-boundaries/)** · A missing Foundry page and a cancelled NeMo cache request. Compare the original code with two independent patch candidates.
+
 ## What went wrong?
 
 | Symptom | Start here | Evidence |

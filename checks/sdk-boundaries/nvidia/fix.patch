@@ -1,0 +1,79 @@
+diff --git a/nemoguardrails/llm/cache/lfu.py b/nemoguardrails/llm/cache/lfu.py
+index 0880917..3cf3f82 100644
+--- a/nemoguardrails/llm/cache/lfu.py
++++ b/nemoguardrails/llm/cache/lfu.py
+@@ -351,8 +351,6 @@ class LFUCache(CacheInterface):
+         Returns:
+             The cached value or the computed value
+         """
+-        # First check if the value is already in cache
+-        future = None
+         with self._lock:
+             if key in self.key_map:
+                 node = self.key_map[key]
+@@ -361,39 +359,17 @@ class LFUCache(CacheInterface):
+                 self._update_node_freq(node)
+                 return node.value
+ 
+-            # Check if this key is already being computed
+-            if key in self._computing:
+-                future = self._computing[key]
+-
+-        # If the key is being computed, wait for it outside the lock
+-        if future is not None:
+-            try:
+-                return await future
+-            except Exception:
+-                return default
+-
+-        # Create a future for this computation
+-        future = asyncio.Future()
+-        with self._lock:
+-            # Double-check the cache and computing dict
+-            if key in self.key_map:
+-                node = self.key_map[key]
+-                if self.track_stats:
+-                    self.stats["hits"] += 1
+-                self._update_node_freq(node)
+-                return node.value
+-
+-            if key in self._computing:
+-                # Another thread started computing while we were waiting
+-                future = self._computing[key]
+-            else:
+-                # We'll be the ones computing
++            future = self._computing.get(key)
++            if future is None:
++                owner = True
++                future = asyncio.Future()
+                 self._computing[key] = future
++            else:
++                owner = False
+ 
+-        # If another thread is computing, wait for it
+-        if not future.done() and self._computing.get(key) is not future:
++        if not owner:
+             try:
+-                return await self._computing[key]
++                return await asyncio.shield(future)
+             except Exception:
+                 return default
+ 
+@@ -442,10 +418,17 @@ class LFUCache(CacheInterface):
+                 future.set_result(computed_value)
+                 return computed_value
+ 
++        except asyncio.CancelledError:
++            with self._lock:
++                self._computing.pop(key, None)
++            future.cancel()
++            raise
+         except Exception as e:
+             with self._lock:
+                 self._computing.pop(key, None)
+             future.set_exception(e)
++            # Retrieve the exception even when there are no waiters.
++            future.exception()
+             return default
+ 
+     def contains(self, key: Any) -> bool:
