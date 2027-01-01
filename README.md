@@ -8,6 +8,8 @@ A field guide from [Kenneth Shank · Petit Lapin Labs](https://github.com/PetitL
 
 **[Did my IDs survive? →](https://petitlapinlabs.github.io/problem-desk/checks/ids/)** Paste a column before and after importing. Check missing IDs, duplicates and lost zeros right in your browser. [Two test cases](checks/ids/README.md)
 
+**[Reproduce two Python SDK bugs](https://github.com/PetitLapinLabs/problem-desk/tree/260a32fdd1e31339166e89f90c96e51d47acfca6/checks/sdk-boundaries)** · A Foundry iterator skips its last page. In NeMo, cancelling one caller can interrupt another. Run the same 12 tests before and after the proposed fixes.
+
 ## What went wrong?
 
 | Symptom | Start here | Evidence |
